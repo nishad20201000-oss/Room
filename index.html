@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Room Maintenance</title>
+<meta name="theme-color" content="#c2410c">
+<style>
+:root{color-scheme:light dark;--bg:#fff7ed;--surface:#ffffff;--surface2:#ffedd5;--text:#431407;--dim:#9a6a52;--border:#fed7aa;--accent:#c2410c;--accent2:#e85d3d;--green:#16a34a;--amber:#f59e0b;--red:#dc2626;--stone:#a8a29e}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1917;--surface:#292524;--surface2:#3a2e28;--text:#fff7ed;--dim:#c4a48d;--border:#44403c;--accent:#ea580c;--accent2:#f97316}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Avenir Next',system-ui,-apple-system,'Segoe UI',sans-serif}
+.wrap{max-width:768px;margin:0 auto;padding:12px 12px 112px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+input,textarea{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 14px;font-weight:600;min-height:2.5rem;font-size:16px;outline:none}
+input:focus,textarea:focus{border-color:var(--accent)}
+.search{padding:10px 16px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+.stat{border-radius:14px;color:#fff;text-align:center;padding:8px 4px}
+.stat b{display:block;font-size:24px;font-weight:900;line-height:1.1}
+.stat span{font-size:12px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{padding:8px 16px;border-radius:999px;font-size:14px;font-weight:700;background:var(--surface);border:1px solid var(--border);min-height:2.5rem}
+.chip.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+.chip.small{padding:6px 14px}
+.addbtn{width:100%;background:var(--accent2);color:#fff;padding:12px;border-radius:14px;font-size:18px;font-weight:900;margin-top:12px;min-height:2.5rem}
+.grid{display:grid;gap:8px;margin-top:12px}
+@media(min-width:640px){.grid{grid-template-columns:1fr 1fr}.photos{grid-template-columns:1fr 1fr!important}}
+.card{width:100%;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px;display:flex;gap:12px;align-items:center}
+.thumb{width:48px;height:48px;border-radius:10px;object-fit:cover;flex:none;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:22px}
+.thumb.big{width:64px;height:64px}
+.cardmain{flex:1;min-width:0}
+.name{font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name.lg{font-size:18px}
+.sub{font-size:14px;font-weight:700}
+.dim{color:var(--dim)}
+.chev{color:var(--dim);font-weight:900;font-size:20px}
+.empty{text-align:center;font-weight:900;color:var(--dim);padding:48px 0}
+.back{background:var(--surface);border:1px solid var(--border);padding:8px 16px;border-radius:999px;font-weight:700;min-height:2.5rem}
+h1{font-size:24px;font-weight:900;margin:12px 0 4px}
+.badge{display:inline-block;color:#fff;font-size:12px;font-weight:900;border-radius:999px;padding:2px 8px}
+label{display:block;font-size:14px;font-weight:700;margin-bottom:6px}
+.field{margin-top:16px}
+.photos{display:grid;gap:16px}
+.photoempty{height:112px;border:2px dashed var(--border);background:var(--surface2);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:36px}
+.photoprev{position:relative}
+.photoprev img{width:100%;height:176px;object-fit:cover;border-radius:14px;border:1px solid var(--border);display:block}
+.remove{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.7);color:#fff;font-weight:700;font-size:14px;padding:4px 12px;border-radius:999px}
+.photobtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.photobtns button{padding:10px;border-radius:14px;font-weight:700;min-height:2.5rem}
+.take{background:var(--accent);color:#fff}
+.gal{background:var(--surface);border:1px solid var(--border)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.save{width:100%;background:var(--accent);color:#fff;padding:14px;border-radius:14px;font-size:18px;font-weight:900;margin-top:20px;min-height:2.5rem}
+.save:disabled{opacity:.6}
+.err{color:var(--red);font-weight:700;margin-top:16px}
+.detailphotos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.detailphotos .lab{text-align:center;font-weight:700;margin-bottom:4px}
+.detailphotos img,.detailphotos .noimg{width:100%;height:208px;object-fit:cover;border-radius:14px;border:1px solid var(--border);display:block;background:var(--surface2)}
+.detailphotos .noimg{display:flex;align-items:center;justify-content:center;font-size:36px}
+@media(min-width:640px){.detailphotos img,.detailphotos .noimg{height:288px}}
+.infocard{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px;margin-top:12px}
+.inforow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0}
+.inforow .k{font-weight:700;color:var(--dim)}
+.inforow .v{font-weight:900;text-align:right}
+.btnrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.btnrow button{padding:12px;border-radius:14px;font-weight:900;color:#fff;min-height:2.5rem}
+.editb{background:var(--accent)}.delb{background:var(--red)}
+.cancelb{background:var(--surface)!important;color:var(--text)!important;border:1px solid var(--border)}
+.signout{display:block;margin:28px auto 0;color:var(--dim);font-weight:700;font-size:14px;padding:8px 16px}
+.loginbox{max-width:420px;margin:8vh auto 0;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px}
+.loginbox h1{text-align:center;margin:0 0 16px}
+.hidden{display:none!important}
+.loading{text-align:center;font-weight:700;padding:48px 0}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div id="loginView">
+    <div class="loginbox">
+      <h1>Room Maintenance</h1>
+      <div class="field" style="margin-top:0"><label>Email</label><input id="email" type="email" autocomplete="username" placeholder="Email"></div>
+      <div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password"></div>
+      <div class="err hidden" id="loginError"></div>
+      <button class="save" id="loginBtn">Login</button>
+      <button class="save hidden" id="retryBtn" style="background:var(--surface);color:var(--text);border:1px solid var(--border)">Retry</button>
+      <div class="dim" id="loginStatus" style="text-align:center;font-weight:700;margin-top:12px"></div>
+    </div>
+  </div>
+  <div id="mainView" class="hidden"></div>
+</div>
+<script>
+const firebaseConfig={apiKey:"AIzaSyAwyD6ZPON1_X7Lx4WrMG237tgZulROK5c",authDomain:"room-e430b.firebaseapp.com",projectId:"room-e430b",storageBucket:"room-e430b.firebasestorage.app",messagingSenderId:"897009884941",appId:"1:897009884941:web:35baa11f6ebaf56e5d9a44"};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let FB=null,auth=null,db=null,storage=null,uid=null,records=[],rooms=[],unsubs=[];
+let view={kind:'list'},search='',roomFilter='All',form=null,confirmDelete=false,saving=false;
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function fmtDate(s){if(!s)return '';const d=new Date(s+'T00:00:00');return isNaN(d)?s:d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
+function daysLeft(expiry){if(!expiry)return null;const a=new Date(todayStr()+'T00:00:00'),b=new Date(expiry+'T00:00:00');return Math.round((b-a)/86400000)}
+function statusOf(r){const d=daysLeft(r.warrantyExpiry);if(d===null)return{t:'No Warranty',c:'var(--stone)'};if(d<0)return{t:'Expired',c:'var(--red)'};if(d<=30)return{t:'Expiring Soon',c:'var(--amber)'};return{t:'In Warranty',c:'var(--green)'}}
+function addMonths(dateStr,months){const p=dateStr.split('-').map(Number);const t=new Date(p[0],p[1]-1+months,1);const last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();const day=Math.min(p[2],last);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(day).padStart(2,'0')}
+function sortedRecords(list){return[...list].sort((a,b)=>b.changedDate.localeCompare(a.changedDate)||String(b.createdAt||'').localeCompare(String(a.createdAt||''))||String(b.id).localeCompare(String(a.id)))}
+function groupCategories(list){const map=new Map();for(const r of sortedRecords(list)){const k=r.itemName.trim().toLowerCase();if(!map.has(k))map.set(k,[]);map.get(k).push(r)}return[...map.values()].map(rs=>({name:rs[0].itemName,records:rs,times:rs.length,rooms:new Set(rs.map(r=>r.roomName.trim().toLowerCase())).size,last:rs[0].changedDate,thumb:rs[0].newPhotoUrl||rs[0].oldPhotoUrl||''})).sort((a,b)=>b.last.localeCompare(a.last)||a.name.localeCompare(b.name))}
+function filtered(){const q=search.trim().toLowerCase();return records.filter(r=>(roomFilter==='All'||r.roomName===roomFilter)&&(!q||r.itemName.toLowerCase().includes(q)||r.roomName.toLowerCase().includes(q)||(r.reason||'').toLowerCase().includes(q)))}
+function thumb(url,big){return url?'<img class="thumb'+(big?' big':'')+'" src="'+esc(url)+'" alt="">':'<div class="thumb'+(big?' big':'')+'">🔧</div>'}
+function badge(r){const s=statusOf(r);return '<span class="badge" style="background:'+s.c+'">'+s.t+'</span>'}
+function render(){const el=$('mainView');if(view.kind==='list')el.innerHTML=listHTML();else if(view.kind==='category')el.innerHTML=categoryHTML();else if(view.kind==='form')el.innerHTML=formHTML();else if(view.kind==='detail')el.innerHTML=detailHTML();bind()}
+function listHTML(){
+  const inW=records.filter(r=>{const d=daysLeft(r.warrantyExpiry);return d!==null&&d>30}).length;
+  const exp=records.filter(r=>{const d=daysLeft(r.warrantyExpiry);return d!==null&&d<=30}).length;
+  const cats=groupCategories(filtered());
+  let h='<input class="search" id="search" placeholder="🔍 Search item, room, reason" value="'+esc(search)+'">'
+  +'<div class="stats"><div class="stat" style="background:var(--accent)"><b>'+records.length+'</b><span>Total Records</span></div>'
+  +'<div class="stat" style="background:var(--green)"><b>'+inW+'</b><span>In Warranty</span></div>'
+  +'<div class="stat" style="background:var(--red)"><b>'+exp+'</b><span>Expiring / Expired</span></div></div>';
+  if(rooms.length)h+='<div class="chips">'+['All',...rooms].map(r=>'<button class="chip'+(roomFilter===r?' sel':'')+'" data-room="'+esc(r)+'">'+esc(r)+'</button>').join('')+'</div>';
+  h+='<button class="addbtn" id="addBtn">+ Add Maintenance</button>';
+  if(cats.length)h+='<div class="grid">'+cats.map(c=>'<button class="card" data-cat="'+esc(c.name.trim().toLowerCase())+'">'+thumb(c.thumb)+'<span class="cardmain"><span class="name" style="display:block">'+esc(c.name)+'</span><span class="sub" style="display:block">'+c.times+' time'+(c.times===1?'':'s')+' · '+c.rooms+' room'+(c.rooms===1?'':'s')+'</span><span class="sub dim" style="display:block">Last: '+fmtDate(c.last)+'</span></span><span class="chev">›</span></button>').join('')+'</div>';
+  else h+='<div class="empty">'+(records.length?'Not found.':'No records yet.')+'</div>';
+  h+='<button class="signout" id="signOut">Sign Out</button>';
+  return h;
+}
+function categoryHTML(){
+  const cat=groupCategories(filtered()).find(c=>c.name.trim().toLowerCase()===view.key)||groupCategories(records).find(c=>c.name.trim().toLowerCase()===view.key);
+  if(!cat)return '<button class="back" id="backBtn">← Back</button><div class="empty">Not found.</div>';
+  return '<button class="back" id="backBtn">← Back</button><h1>'+esc(cat.name)+'</h1>'
+  +'<div class="sub dim">'+cat.times+' time'+(cat.times===1?'':'s')+' · '+cat.rooms+' room'+(cat.rooms===1?'':'s')+'</div>'
+  +'<div class="grid" style="grid-template-columns:1fr">'+cat.records.map(r=>'<button class="card" data-rec="'+esc(r.id)+'">'+thumb(r.newPhotoUrl||r.oldPhotoUrl,true)+'<span class="cardmain"><span class="name lg" style="display:block">'+esc(r.roomName)+'</span><span class="sub" style="display:block">'+fmtDate(r.changedDate)+'</span><span style="display:block;margin-top:4px">'+badge(r)+(r.warrantyExpiry?' <span class="dim" style="font-size:12px;font-weight:700">'+fmtDate(r.warrantyExpiry)+'</span>':'')+'</span></span><span class="chev">›</span></button>').join('')+'</div>';
+}
+function photoField(key,label){
+  const url=form[key+'Preview']||form[key+'Url']||'';
+  return '<div><label>'+label+'</label>'
+  +(url?'<div class="photoprev"><img src="'+esc(url)+'" alt=""><button class="remove" data-remove="'+key+'">Remove</button></div>':'<div class="photoempty">📷</div>')
+  +'<div class="photobtns"><button class="take" data-take="'+key+'">📷 Take Photo</button><button class="gal" data-gal="'+key+'">Gallery</button></div>'
+  +'<input type="file" accept="image/*" capture="environment" id="file-take-'+key+'" class="hidden">'
+  +'<input type="file" accept="image/*" id="file-gal-'+key+'" class="hidden"></div>';
+}
+function formHTML(){
+  const itemNames=[...new Set(records.map(r=>r.itemName))].sort((a,b)=>a.localeCompare(b));
+  let h='<button class="back" id="backBtn">← Back</button><h1>'+(form.id?'Edit Maintenance':'Add Maintenance')+'</h1>'
+  +'<div class="field"><label>Room Name</label><input id="f-room" list="roomList" placeholder="Type room name" value="'+esc(form.roomName)+'" maxlength="80">'
+  +'<datalist id="roomList">'+rooms.map(r=>'<option value="'+esc(r)+'">').join('')+'</datalist>';
+  if(rooms.length)h+='<div class="chips" style="margin-top:8px">'+rooms.map(r=>'<button class="chip small'+(form.roomName===r?' sel':'')+'" data-roomchip="'+esc(r)+'">'+esc(r)+'</button>').join('')+'</div>';
+  h+='</div><div class="field"><label>Item Name</label><input id="f-item" list="itemList" placeholder="Type item name" value="'+esc(form.itemName)+'" maxlength="120">'
+  +'<datalist id="itemList">'+itemNames.map(r=>'<option value="'+esc(r)+'">').join('')+'</datalist>';
+  if(itemNames.length)h+='<div class="chips" style="margin-top:8px">'+itemNames.map(r=>'<button class="chip small'+(form.itemName.trim().toLowerCase()===r.trim().toLowerCase()?' sel':'')+'" data-itemchip="'+esc(r)+'">'+esc(r)+'</button>').join('')+'</div>';
+  h+='</div><div class="field photos">'+photoField('oldPhoto','Old Photo')+photoField('newPhoto','New Photo')+'</div>'
+  +'<div class="field"><label>Changed Date</label><input id="f-date" type="date" value="'+esc(form.changedDate)+'"></div>'
+  +'<div class="field row2"><div><label>Warranty (months)</label><input id="f-months" type="number" min="0" max="600" placeholder="12" value="'+(form.warrantyMonths??'')+'"></div>'
+  +'<div><label>Warranty Expiry</label><input id="f-expiry" type="date" value="'+esc(form.warrantyExpiry||'')+'"></div></div>'
+  +'<div class="field"><label>Reason</label><textarea id="f-reason" rows="3" placeholder="Type reason" maxlength="500">'+esc(form.reason||'')+'</textarea></div>';
+  if(form.error)h+='<div class="err">'+esc(form.error)+'</div>';
+  h+='<button class="save" id="saveBtn" '+(saving?'disabled':'')+'>'+(saving?'Saving…':'Save')+'</button>';
+  return h;
+}
+function detailHTML(){
+  const r=records.find(x=>x.id===view.id);
+  if(!r)return '<button class="back" id="backBtn">← Back</button><div class="empty">Not found.</div>';
+  const d=daysLeft(r.warrantyExpiry);
+  let h='<button class="back" id="backBtn">← Back</button><h1>'+esc(r.itemName)+'</h1><div class="sub dim">'+esc(r.roomName)+'</div>'
+  +'<div class="detailphotos"><div><div class="lab">Old</div>'+(r.oldPhotoUrl?'<img src="'+esc(r.oldPhotoUrl)+'" alt="">':'<div class="noimg">📷</div>')+'</div>'
+  +'<div><div class="lab">New</div>'+(r.newPhotoUrl?'<img src="'+esc(r.newPhotoUrl)+'" alt="">':'<div class="noimg">📷</div>')+'</div></div>'
+  +'<div class="infocard"><div class="inforow"><span class="k">Changed Date</span><span class="v">'+fmtDate(r.changedDate)+'</span></div>'
+  +'<div class="inforow"><span class="k">Warranty Expiry</span><span class="v">'+(r.warrantyExpiry?fmtDate(r.warrantyExpiry):'—')+' '+badge(r)+'</span></div>';
+  if(d!==null)h+='<div class="inforow"><span class="k">'+(d<0?'Days Over':'Days Left')+'</span><span class="v">'+Math.abs(d)+'</span></div>';
+  if(r.warrantyMonths!=null&&r.warrantyMonths!=='')h+='<div class="inforow"><span class="k">Warranty</span><span class="v">'+r.warrantyMonths+' months</span></div>';
+  if(r.reason)h+='<div style="padding:6px 0"><div style="font-weight:700;color:var(--dim)">Reason</div><div style="font-weight:600">'+esc(r.reason)+'</div></div>';
+  h+='</div>';
+  if(confirmDelete)h+='<div class="btnrow"><button class="delb" id="confirmDel" '+(saving?'disabled':'')+'>'+(saving?'Deleting…':'Confirm Delete')+'</button><button class="cancelb" id="cancelDel">Cancel</button></div>';
+  else h+='<div class="btnrow"><button class="editb" id="editBtn">Edit</button><button class="delb" id="delBtn">Delete</button></div>';
+  return h;
+}
+function readForm(){form.roomName=$('f-room').value;form.itemName=$('f-item').value;form.changedDate=$('f-date').value;const m=$('f-months').value;form.warrantyMonths=m===''?null:parseInt(m,10);form.warrantyExpiry=$('f-expiry').value||null;form.reason=$('f-reason').value}
+function bind(){
+  const s=$('search');if(s)s.oninput=()=>{search=s.value;const pos=s.selectionStart;render();const n=$('search');n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}};
+  document.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{roomFilter=b.dataset.room;render()});
+  document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{view={kind:'category',key:b.dataset.cat};render()});
+  document.querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>{view={kind:'detail',id:b.dataset.rec};confirmDelete=false;render()});
+  const add=$('addBtn');if(add)add.onclick=()=>{form={id:null,roomName:'',itemName:'',changedDate:todayStr(),warrantyMonths:null,warrantyExpiry:null,reason:'',oldPhotoUrl:'',newPhotoUrl:'',oldPhotoPath:'',newPhotoPath:'',manualExpiry:false,error:''};view={kind:'form'};render()};
+  const back=$('backBtn');if(back)back.onclick=()=>{
+    if(view.kind==='category')view={kind:'list'};
+    else if(view.kind==='detail'){const r=records.find(x=>x.id===view.id);view=r?{kind:'category',key:r.itemName.trim().toLowerCase()}:{kind:'list'}}
+    else if(view.kind==='form'){view=form.id?{kind:'detail',id:form.id}:{kind:'list'}}
+    confirmDelete=false;render()};
+  const so=$('signOut');if(so)so.onclick=async()=>{await FB.signOut(auth)};
+  if(view.kind==='form'){
+    document.querySelectorAll('[data-roomchip]').forEach(b=>b.onclick=()=>{readForm();form.roomName=b.dataset.roomchip;render()});
+    document.querySelectorAll('[data-itemchip]').forEach(b=>b.onclick=()=>{readForm();form.itemName=b.dataset.itemchip;render()});
+    document.querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>$('file-take-'+b.dataset.take).click());
+    document.querySelectorAll('[data-gal]').forEach(b=>b.onclick=()=>$('file-gal-'+b.dataset.gal).click());
+    document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{readForm();const k=b.dataset.remove;form[k+'Preview']='';form[k+'Blob']=null;form[k+'Url']='';form[k+'Removed']=true;render()});
+    ['oldPhoto','newPhoto'].forEach(k=>{['take','gal'].forEach(t=>{const inp=$('file-'+t+'-'+k);if(inp)inp.onchange=async()=>{const f=inp.files[0];if(!f)return;readForm();const blob=await shrink(f);form[k+'Blob']=blob;form[k+'Preview']=URL.createObjectURL(blob);form[k+'Removed']=false;render()}})});
+    const months=$('f-months'),date=$('f-date'),expiry=$('f-expiry');
+    const auto=()=>{if(form.manualExpiry)return;const m=months.value===''?null:parseInt(months.value,10);expiry.value=(m!==null&&!isNaN(m)&&date.value)?addMonths(date.value,m):''};
+    months.oninput=()=>{form.manualExpiry=false;auto()};
+    date.oninput=auto;
+    expiry.oninput=()=>{form.manualExpiry=true};
+    $('saveBtn').onclick=saveRecord;
+  }
+  if(view.kind==='detail'){
+    const e=$('editBtn');if(e)e.onclick=()=>{const r=records.find(x=>x.id===view.id);form={...r,manualExpiry:false,error:'',oldPhotoPreview:'',newPhotoPreview:'',oldPhotoBlob:null,newPhotoBlob:null};view={kind:'form'};render()};
+    const d=$('delBtn');if(d)d.onclick=()=>{confirmDelete=true;render()};
+    const c=$('cancelDel');if(c)c.onclick=()=>{confirmDelete=false;render()};
+    const cd=$('confirmDel');if(cd)cd.onclick=deleteRecord;
+  }
+}
+async function shrink(file){
+  let src,w,h;
+  try{src=await createImageBitmap(file);w=src.width;h=src.height}
+  catch(e){src=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)});w=src.naturalWidth;h=src.naturalHeight}
+  const scale=Math.min(1,1280/Math.max(w,h));
+  const cv=document.createElement('canvas');cv.width=Math.round(w*scale);cv.height=Math.round(h*scale);
+  cv.getContext('2d').drawImage(src,0,0,cv.width,cv.height);
+  let q=0.82,blob=null;
+  while(q>=0.35){blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',q));if(blob.size<=300*1024)break;q-=0.12}
+  return blob;
+}
+const basePath=()=>'users/'+uid+'/apps/roomMaintenance';
+async function uploadPhoto(blob,oldPath){
+  const path='users/'+uid+'/roomMaintenance/'+Date.now()+'-'+Math.random().toString(36).slice(2,9)+'.jpg';
+  const ref=FB.ref(storage,path);
+  await FB.uploadBytes(ref,blob,{contentType:'image/jpeg'});
+  const url=await FB.getDownloadURL(ref);
+  if(oldPath)FB.deleteObject(FB.ref(storage,oldPath)).catch(()=>{});
+  return{url,path};
+}
+async function saveRecord(){
+  readForm();
+  if(!form.roomName.trim()){form.error='Room Name required.';render();return}
+  if(!form.itemName.trim()){form.error='Item Name required.';render();return}
+  if(!form.changedDate){form.error='Changed Date required.';render();return}
+  saving=true;form.error='';render();
+  try{
+    let oldUrl=form.oldPhotoUrl||'',oldPath=form.oldPhotoPath||'',newUrl=form.newPhotoUrl||'',newPath=form.newPhotoPath||'';
+    if(form.oldPhotoBlob){const u=await uploadPhoto(form.oldPhotoBlob,oldPath);oldUrl=u.url;oldPath=u.path}
+    else if(form.oldPhotoRemoved){if(oldPath)FB.deleteObject(FB.ref(storage,oldPath)).catch(()=>{});oldUrl='';oldPath=''}
+    if(form.newPhotoBlob){const u=await uploadPhoto(form.newPhotoBlob,newPath);newUrl=u.url;newPath=u.path}
+    else if(form.newPhotoRemoved){if(newPath)FB.deleteObject(FB.ref(storage,newPath)).catch(()=>{});newUrl='';newPath=''}
+    const data={roomName:form.roomName.trim(),itemName:form.itemName.trim(),oldPhotoUrl:oldUrl,oldPhotoPath:oldPath,newPhotoUrl:newUrl,newPhotoPath:newPath,changedDate:form.changedDate,warrantyMonths:(form.warrantyMonths===null||isNaN(form.warrantyMonths))?null:Math.max(0,Math.min(600,form.warrantyMonths)),warrantyExpiry:form.warrantyExpiry||null,reason:(form.reason||'').trim(),updatedAt:new Date().toISOString()};
+    let id=form.id;
+    if(id)await FB.updateDoc(FB.doc(db,basePath()+'/records',id),data);
+    else{data.createdAt=new Date().toISOString();const ref=await FB.addDoc(FB.collection(db,basePath()+'/records'),data);id=ref.id}
+    await FB.setDoc(FB.doc(db,basePath()+'/rooms',encodeURIComponent(data.roomName.toLowerCase())),{name:data.roomName},{merge:true});
+    saving=false;view={kind:'detail',id};render();
+  }catch(e){saving=false;form.error=e.message||'Save failed. Check internet and try again.';render()}
+}
+async function deleteRecord(){
+  const r=records.find(x=>x.id===view.id);if(!r)return;
+  saving=true;render();
+  try{
+    await FB.deleteDoc(FB.doc(db,basePath()+'/records',r.id));
+    if(r.oldPhotoPath)FB.deleteObject(FB.ref(storage,r.oldPhotoPath)).catch(()=>{});
+    if(r.newPhotoPath)FB.deleteObject(FB.ref(storage,r.newPhotoPath)).catch(()=>{});
+    saving=false;confirmDelete=false;
+    const remain=records.filter(x=>x.id!==r.id&&x.itemName.trim().toLowerCase()===r.itemName.trim().toLowerCase());
+    view=remain.length?{kind:'category',key:r.itemName.trim().toLowerCase()}:{kind:'list'};
+    render();
+  }catch(e){saving=false;confirmDelete=false;render()}
+}
+function withTimeout(p,ms,msg){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(msg)),ms))])}
+function loginError(m){const e=$('loginError');e.textContent=m;e.classList.remove('hidden')}
+async function loadFirebase(){
+  const base='https://www.gstatic.com/firebasejs/10.14.1/';
+  const parts=await withTimeout(Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js'),import(base+'firebase-storage.js')]),15000,'Firebase could not load. Check your internet and tap Retry.');
+  FB=Object.assign({},...parts);
+  const app=FB.initializeApp(firebaseConfig);auth=FB.getAuth(app);db=FB.getFirestore(app);storage=FB.getStorage(app);
+  try{await withTimeout(FB.setPersistence(auth,FB.browserLocalPersistence),5000,'persistence')}catch(e){}
+  FB.onAuthStateChanged(auth,user=>{
+    unsubs.forEach(u=>u());unsubs=[];
+    if(user){uid=user.uid;$('loginView').classList.add('hidden');$('mainView').classList.remove('hidden');
+      $('mainView').innerHTML='<div class="loading">Loading…</div>';
+      unsubs.push(FB.onSnapshot(FB.collection(db,basePath()+'/records'),snap=>{
+        records=snap.docs.map(d=>({id:d.id,...d.data()}));
+        rooms=[...new Set([...rooms,...records.map(r=>r.roomName)])].sort((a,b)=>a.localeCompare(b));
+        render();
+      },e=>{$('mainView').innerHTML='<div class="empty" style="color:var(--red)">Loading failed.</div><button class="addbtn" onclick="location.reload()">Retry</button>'}));
+      unsubs.push(FB.onSnapshot(FB.collection(db,basePath()+'/rooms'),snap=>{
+        rooms=[...new Set([...snap.docs.map(d=>d.data().name),...records.map(r=>r.roomName)])].filter(Boolean).sort((a,b)=>a.localeCompare(b));
+        if(view.kind==='list')render();
+      },()=>{}));
+    }else{uid=null;records=[];rooms=[];view={kind:'list'};$('mainView').classList.add('hidden');$('loginView').classList.remove('hidden');$('loginStatus').textContent=''}
+  });
+}
+$('loginBtn').onclick=async()=>{
+  $('loginError').classList.add('hidden');
+  if(!auth){loginError('Still loading. Wait a few seconds, or tap Retry.');$('retryBtn').classList.remove('hidden');return}
+  $('loginStatus').textContent='Loading…';
+  try{await FB.signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value)}
+  catch(e){$('loginStatus').textContent='';loginError('Login failed. Check Email and Password.')}
+};
+$('retryBtn').onclick=()=>location.reload();
+$('password').addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click()});
+setTimeout(()=>{if(!auth){$('loginStatus').textContent='Still loading. Check your internet, then tap Retry.';$('retryBtn').classList.remove('hidden')}},8000);
+loadFirebase().catch(e=>{loginError(e.message||'Firebase could not load. Check your internet and tap Retry.');$('retryBtn').classList.remove('hidden')});
+</script>
+</body>
+</html>
