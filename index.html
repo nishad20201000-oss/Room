@@ -115,7 +115,7 @@ label{display:block;font-size:14px;font-weight:700;margin-bottom:6px}
 const firebaseConfig={apiKey:"AIzaSyAwyD6ZPON1_X7Lx4WrMG237tgZulROK5c",authDomain:"room-e430b.firebaseapp.com",projectId:"room-e430b",storageBucket:"room-e430b.firebasestorage.app",messagingSenderId:"897009884941",appId:"1:897009884941:web:35baa11f6ebaf56e5d9a44"};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let FB=null,auth=null,db=null,storage=null,uid=null,records=[],rooms=[],pendingNotes=[],unsubs=[];
+let FB=null,auth=null,db=null,uid=null,records=[],rooms=[],pendingNotes=[],unsubs=[];
 let view={kind:'maintenance'},search='',roomFilter='All',form=null,confirmDelete=false,saving=false,confirmNoteId=null,confirmPendingId=null,busyPendingId=null;
 let stack=[{kind:'maintenance'}],guardActive=false,suppressPop=false;
 function ensureGuard(){if(!guardActive){try{history.pushState({roomGuard:true},'')}catch(e){}guardActive=true}}
@@ -138,8 +138,6 @@ const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMo
 function isOverdue(dueDate){return !!dueDate&&dueDate<todayStr()}
 function noteText(n){return n.note||n.text||''}
 function notePhotoUrls(n){if(Array.isArray(n.photos)&&n.photos.length)return n.photos.map(x=>typeof x==='string'?x:((x&&x.url)||'')).filter(Boolean);const u=typeof n.photo==='string'?n.photo:((n.photo&&n.photo.url)||n.photoUrl||'');return u?[u]:[]}
-function notePhotoPaths(n){if(Array.isArray(n.photoPaths)&&n.photoPaths.length)return n.photoPaths.map(x=>typeof x==='string'?x:((x&&x.path)||''));const p=n.photoPath||((n.photo&&n.photo.path)||'');return p?[p]:[]}
-function notePhotoTargets(n){const urls=notePhotoUrls(n),paths=notePhotoPaths(n),out=[];const len=Math.max(urls.length,paths.length);for(let i=0;i<len;i++){const t=paths[i]||urls[i];if(t&&!out.includes(t))out.push(t)}return out}
 function fmtDate(s){if(!s)return '';const d=new Date(s+'T00:00:00');return isNaN(d)?s:d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
 function daysLeft(expiry){if(!expiry)return null;const a=new Date(todayStr()+'T00:00:00'),b=new Date(expiry+'T00:00:00');return Math.round((b-a)/86400000)}
 function statusOf(r){const d=daysLeft(r.warrantyExpiry);if(d===null)return{t:'No Warranty',c:'var(--stone)'};if(d<0)return{t:'Expired',c:'var(--red)'};if(d<=30)return{t:'Expiring Soon',c:'var(--amber)'};return{t:'In Warranty',c:'var(--green)'}}
@@ -259,7 +257,7 @@ function bind(){
   const ap=$('addPendingBtn');if(ap)ap.onclick=()=>{form={id:null,roomName:'',itemName:'',changedDate:todayStr(),warrantyMonths:null,warrantyExpiry:null,reason:'',note:'',oldPhotoUrl:'',newPhotoUrl:'',photo3Url:'',oldPhotoPath:'',newPhotoPath:'',photo3Path:'',pendingWork:true,startDate:'',finishDate:'',manualExpiry:false,error:''};go({kind:'form'})};
   document.querySelectorAll('[data-note-del]').forEach(b=>b.onclick=()=>{confirmNoteId=b.dataset.noteDel;render()});
   document.querySelectorAll('[data-note-cancel]').forEach(b=>b.onclick=()=>{confirmNoteId=null;render()});
-  document.querySelectorAll('[data-note-confirm]').forEach(b=>b.onclick=async()=>{const n=pendingNotes.find(x=>x.id===b.dataset.noteConfirm);try{await FB.deleteDoc(FB.doc(db,basePath()+'/pendingNotes',b.dataset.noteConfirm));if(n)notePhotoTargets(n).forEach(t=>FB.deleteObject(FB.ref(storage,t)).catch(()=>{}))}catch(e){}confirmNoteId=null;render()});
+  document.querySelectorAll('[data-note-confirm]').forEach(b=>b.onclick=async()=>{try{await FB.deleteDoc(FB.doc(db,basePath()+'/pendingNotes',b.dataset.noteConfirm))}catch(e){}confirmNoteId=null;render()});
   document.querySelectorAll('[data-pend-edit]').forEach(b=>b.onclick=()=>{const r=pendingRecords().find(x=>x.id===b.dataset.pendEdit);if(!r)return;form={...r,pendingWork:true,note:r.note||'',startDate:r.startDate||'',finishDate:r.finishDate||'',manualExpiry:false,error:'',oldPhotoPreview:'',newPhotoPreview:'',photo3Preview:'',oldPhotoBlob:null,newPhotoBlob:null,photo3Blob:null};confirmPendingId=null;go({kind:'form'})});
   document.querySelectorAll('[data-pend-del]').forEach(b=>b.onclick=()=>{confirmPendingId=b.dataset.pendDel;render()});
   document.querySelectorAll('[data-pend-cancel]').forEach(b=>b.onclick=()=>{confirmPendingId=null;render()});
@@ -295,22 +293,18 @@ async function shrink(file){
   let src,w,h;
   try{src=await createImageBitmap(file);w=src.width;h=src.height}
   catch(e){src=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)});w=src.naturalWidth;h=src.naturalHeight}
-  const scale=Math.min(1,1280/Math.max(w,h));
-  const cv=document.createElement('canvas');cv.width=Math.round(w*scale);cv.height=Math.round(h*scale);
-  cv.getContext('2d').drawImage(src,0,0,cv.width,cv.height);
-  let q=0.82,blob=null;
-  while(q>=0.35){blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',q));if(blob.size<=300*1024)break;q-=0.12}
+  let scale=Math.min(1,1024/Math.max(w,h)),blob=null;
+  for(let attempt=0;attempt<6;attempt++){
+    const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w*scale));cv.height=Math.max(1,Math.round(h*scale));
+    cv.getContext('2d').drawImage(src,0,0,cv.width,cv.height);
+    let q=0.82;
+    while(q>=0.45){blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',q));if(blob.size<=120*1024)return blob;q-=0.08}
+    scale*=0.8;
+  }
   return blob;
 }
 const basePath=()=>'users/'+uid+'/apps/roomMaintenance';
-async function uploadPhoto(blob,oldPath){
-  const path='users/'+uid+'/roomMaintenance/'+Date.now()+'-'+Math.random().toString(36).slice(2,9)+'.jpg';
-  const ref=FB.ref(storage,path);
-  await FB.uploadBytes(ref,blob,{contentType:'image/jpeg'});
-  const url=await FB.getDownloadURL(ref);
-  if(oldPath)FB.deleteObject(FB.ref(storage,oldPath)).catch(()=>{});
-  return{url,path};
-}
+function blobToDataUrl(blob){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(blob)})}
 async function saveRecord(){
   readForm();
   if(!form.roomName.trim()){form.error='Room Name required.';render();return}
@@ -319,12 +313,12 @@ async function saveRecord(){
   saving=true;form.error='';render();
   try{
     let oldUrl=form.oldPhotoUrl||'',oldPath=form.oldPhotoPath||'',newUrl=form.newPhotoUrl||'',newPath=form.newPhotoPath||'',photo3Url=form.photo3Url||'',photo3Path=form.photo3Path||'';
-    if(form.oldPhotoBlob){const u=await uploadPhoto(form.oldPhotoBlob,oldPath);oldUrl=u.url;oldPath=u.path}
-    else if(form.oldPhotoRemoved){if(oldPath)FB.deleteObject(FB.ref(storage,oldPath)).catch(()=>{});oldUrl='';oldPath=''}
-    if(form.newPhotoBlob){const u=await uploadPhoto(form.newPhotoBlob,newPath);newUrl=u.url;newPath=u.path}
-    else if(form.newPhotoRemoved){if(newPath)FB.deleteObject(FB.ref(storage,newPath)).catch(()=>{});newUrl='';newPath=''}
-    if(form.photo3Blob){const u=await uploadPhoto(form.photo3Blob,photo3Path);photo3Url=u.url;photo3Path=u.path}
-    else if(form.photo3Removed){if(photo3Path)FB.deleteObject(FB.ref(storage,photo3Path)).catch(()=>{});photo3Url='';photo3Path=''}
+    if(form.oldPhotoBlob){oldUrl=await blobToDataUrl(form.oldPhotoBlob);oldPath=''}
+    else if(form.oldPhotoRemoved){oldUrl='';oldPath=''}
+    if(form.newPhotoBlob){newUrl=await blobToDataUrl(form.newPhotoBlob);newPath=''}
+    else if(form.newPhotoRemoved){newUrl='';newPath=''}
+    if(form.photo3Blob){photo3Url=await blobToDataUrl(form.photo3Blob);photo3Path=''}
+    else if(form.photo3Removed){photo3Url='';photo3Path=''}
     const data={roomName:form.roomName.trim(),itemName:form.itemName.trim(),oldPhotoUrl:oldUrl,oldPhotoPath:oldPath,newPhotoUrl:newUrl,newPhotoPath:newPath,photo3Url:photo3Url,photo3Path:photo3Path,changedDate:form.changedDate,warrantyMonths:(form.warrantyMonths===null||isNaN(form.warrantyMonths))?null:Math.max(0,Math.min(600,form.warrantyMonths)),warrantyExpiry:form.warrantyExpiry||null,reason:(form.reason||'').trim(),note:(form.note||'').trim(),status:form.pendingWork?'pending':'done',startDate:form.startDate||null,finishDate:form.finishDate||null,updatedAt:new Date().toISOString()};
     let id=form.id;
     if(id)await FB.updateDoc(FB.doc(db,basePath()+'/records',id),data);
@@ -344,9 +338,6 @@ async function deletePending(id){
   busyPendingId=id;render();
   try{
     await FB.deleteDoc(FB.doc(db,basePath()+'/records',id));
-    if(r.oldPhotoPath)FB.deleteObject(FB.ref(storage,r.oldPhotoPath)).catch(()=>{});
-    if(r.newPhotoPath)FB.deleteObject(FB.ref(storage,r.newPhotoPath)).catch(()=>{});
-    if(r.photo3Path)FB.deleteObject(FB.ref(storage,r.photo3Path)).catch(()=>{});
   }catch(e){}
   busyPendingId=null;confirmPendingId=null;render();
 }
@@ -355,9 +346,6 @@ async function deleteRecord(){
   saving=true;render();
   try{
     await FB.deleteDoc(FB.doc(db,basePath()+'/records',r.id));
-    if(r.oldPhotoPath)FB.deleteObject(FB.ref(storage,r.oldPhotoPath)).catch(()=>{});
-    if(r.newPhotoPath)FB.deleteObject(FB.ref(storage,r.newPhotoPath)).catch(()=>{});
-    if(r.photo3Path)FB.deleteObject(FB.ref(storage,r.photo3Path)).catch(()=>{});
     const remain=finishedRecords().filter(x=>x.id!==r.id&&x.itemName.trim().toLowerCase()===r.itemName.trim().toLowerCase());
     afterDelete(remain.length?{kind:'category',key:r.itemName.trim().toLowerCase()}:{kind:'dashboard'});
   }catch(e){saving=false;confirmDelete=false;render()}
@@ -366,9 +354,9 @@ function withTimeout(p,ms,msg){return Promise.race([p,new Promise((_,rej)=>setTi
 function loginError(m){const e=$('loginError');e.textContent=m;e.classList.remove('hidden')}
 async function loadFirebase(){
   const base='https://www.gstatic.com/firebasejs/10.14.1/';
-  const parts=await withTimeout(Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js'),import(base+'firebase-storage.js')]),15000,'Firebase could not load. Check your internet and tap Retry.');
+  const parts=await withTimeout(Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]),15000,'Firebase could not load. Check your internet and tap Retry.');
   FB=Object.assign({},...parts);
-  const app=FB.initializeApp(firebaseConfig);auth=FB.getAuth(app);db=FB.getFirestore(app);storage=FB.getStorage(app);
+  const app=FB.initializeApp(firebaseConfig);auth=FB.getAuth(app);db=FB.getFirestore(app);
   try{await withTimeout(FB.setPersistence(auth,FB.browserLocalPersistence),5000,'persistence')}catch(e){}
   FB.onAuthStateChanged(auth,user=>{
     unsubs.forEach(u=>u());unsubs=[];
